@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClearSMS</string>
+    <string name="nav_inbox">ಇನ್‌ಬಾಕ್ಸ್</string>
+    <string name="nav_reminders">ಜ್ಞಾಪನೆಗಳು</string>
+    <string name="nav_travel">ಪ್ರಯಾಣ</string>
+    <string name="nav_search">ಹುಡುಕಿ</string>
+    <string name="nav_settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
+    <string name="cat_all">ಎಲ್ಲಾ</string>
+    <string name="cat_personal">ವೈಯಕ್ತಿಕ</string>
+    <string name="cat_transactions">ವಹಿವಾಟುಗಳು</string>
+    <string name="cat_promotions">ಪ್ರಚಾರಗಳು</string>
+    <string name="cat_otp">OTP</string>
+    <string name="cat_important">ಮುಖ್ಯ</string>
+    <string name="cat_travel">ಪ್ರಯಾಣ</string>
+    <string name="cat_other">ಇತರೆ</string>
+    <string name="offline_badge">100% ಆಫ್‌ಲೈನ್ • ಇಂಟರ್ನೆಟ್ ಅನುಮತಿ ಇಲ್ಲ</string>
+    <string name="otp_vault_title">OTP ವಾಲ್ಟ್</string>
+    <string name="spam_folder_title">ಸ್ಪ್ಯಾಮ್ ಫೋಲ್ಡರ್</string>
+    <string name="privacy_dashboard_title">ಗೌಪ್ಯತಾ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</string>
+    <string name="backup_restore_title">ಬ್ಯಾಕಪ್ ಮತ್ತು ಮರುಸ್ಥಾಪನೆ</string>
+</resources>

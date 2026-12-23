@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ClearSMS</string>
+    <string name="nav_inbox">इनबॉक्स</string>
+    <string name="nav_reminders">रिमाइंडर</string>
+    <string name="nav_travel">यात्रा</string>
+    <string name="nav_search">खोजें</string>
+    <string name="nav_settings">सेटिंग्स</string>
+    <string name="cat_all">सभी</string>
+    <string name="cat_personal">व्यक्तिगत</string>
+    <string name="cat_transactions">लेनदेन</string>
+    <string name="cat_promotions">प्रचार</string>
+    <string name="cat_otp">ओटीपी</string>
+    <string name="cat_important">महत्वपूर्ण</string>
+    <string name="cat_travel">यात्रा</string>
+    <string name="cat_other">अन्य</string>
+    <string name="offline_badge">100% ऑफ़लाइन • इंटरनेट अनुमति नहीं</string>
+    <string name="otp_vault_title">OTP वॉल्ट</string>
+    <string name="spam_folder_title">स्पैम फ़ोल्डर</string>
+    <string name="privacy_dashboard_title">गोपनीयता डैशबोर्ड</string>
+    <string name="backup_restore_title">बैकअप और रीस्टोर</string>
+    <string name="search_hint">संदेश, प्रेषक, OTP, PNR खोजें…</string>
+</resources>
