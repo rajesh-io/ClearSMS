@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -32,12 +35,14 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -46,6 +51,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,13 +60,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.clearsms.app.domain.model.DeliveryStatus
 import com.clearsms.app.domain.model.SmsCategory
 import com.clearsms.app.domain.model.SmsMessage
 import com.clearsms.app.ui.components.CategoryBadge
+import com.clearsms.app.ui.components.SenderAvatar
 import com.clearsms.app.ui.util.FormattingUtils
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -77,6 +88,7 @@ fun ConversationScreen(
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val feedback by viewModel.feedback.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
 
     var replyText by remember { mutableStateOf("") }
     var selectedMessage by remember { mutableStateOf<SmsMessage?>(null) }
@@ -84,6 +96,11 @@ fun ConversationScreen(
     var applyToSender by remember { mutableStateOf(true) }
 
     LaunchedEffect(threadId) { viewModel.markRead(threadId) }
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
     LaunchedEffect(feedback) {
         feedback?.let {
             snackbarHostState.showSnackbar(it)
@@ -92,18 +109,41 @@ fun ConversationScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
                 title = {
-                    Column {
-                        Text(displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(address, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SenderAvatar(
+                            label = displayName,
+                            category = messages.lastOrNull()?.category ?: SmsCategory.PERSONAL,
+                            size = 36.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                displayName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                address,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
                     }
                 },
                 actions = {
@@ -114,47 +154,57 @@ fun ConversationScreen(
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+            ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Bottom
                 ) {
                     OutlinedTextField(
                         value = replyText,
                         onValueChange = { replyText = it },
-                        placeholder = { Text("Reply via SMS…") },
+                        placeholder = { Text("Text message") },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(24.dp),
-                        maxLines = 3
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent
+                        ),
+                        maxLines = 4
                     )
                     Spacer(Modifier.width(8.dp))
-                    IconButton(
+                    FilledIconButton(
                         onClick = {
                             if (replyText.isNotBlank()) {
                                 viewModel.sendReply(address, replyText, threadId)
                                 replyText = ""
                             }
                         },
-                        enabled = replyText.isNotBlank()
+                        enabled = replyText.isNotBlank(),
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Send,
-                            contentDescription = "Send",
-                            tint = if (replyText.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send")
                     }
                 }
             }
         }
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(messages, key = { it.id }) { msg ->
                 val isIncoming = msg.isIncoming
@@ -164,44 +214,53 @@ fun ConversationScreen(
                 ) {
                     Surface(
                         color = if (isIncoming) {
-                            MaterialTheme.colorScheme.surfaceVariant
+                            MaterialTheme.colorScheme.surfaceContainerHigh
                         } else {
                             MaterialTheme.colorScheme.primary
                         },
                         shape = RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 16.dp,
-                            bottomEnd = if (isIncoming) 16.dp else 4.dp,
-                            bottomStart = if (isIncoming) 4.dp else 16.dp
+                            topStart = 20.dp,
+                            topEnd = 20.dp,
+                            bottomEnd = if (isIncoming) 20.dp else 6.dp,
+                            bottomStart = if (isIncoming) 6.dp else 20.dp
                         ),
                         modifier = Modifier
-                            .widthIn(max = 310.dp)
+                            .widthIn(max = 320.dp)
                             .combinedClickable(
                                 onClick = { selectedMessage = msg },
                                 onLongClick = { selectedMessage = msg }
                             )
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp)) {
                             Text(
                                 text = msg.body,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = if (isIncoming) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
                             )
                             if (!msg.extractedOtp.isNullOrBlank()) {
-                                Spacer(Modifier.height(6.dp))
-                                TextButton(
-                                    onClick = {
-                                        val cm = context.getSystemService(ClipboardManager::class.java)
-                                        cm?.setPrimaryClip(ClipData.newPlainText("OTP", msg.extractedOtp))
-                                    },
-                                    contentPadding = PaddingValues(0.dp)
+                                Spacer(Modifier.height(8.dp))
+                                Surface(
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Icon(Icons.Rounded.ContentCopy, null, Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Copy OTP: ${msg.extractedOtp}", fontWeight = FontWeight.Bold)
+                                    TextButton(
+                                        onClick = {
+                                            val cm = context.getSystemService(ClipboardManager::class.java)
+                                            cm?.setPrimaryClip(ClipData.newPlainText("OTP", msg.extractedOtp))
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.ContentCopy, null, Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            "Copy ${msg.extractedOtp}",
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(5.dp))
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -215,12 +274,25 @@ fun ConversationScreen(
                                         MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                                     }
                                 )
+                                if (!isIncoming) {
+                                    Text(
+                                        text = when (msg.deliveryStatus) {
+                                            DeliveryStatus.PENDING -> "• Sending…"
+                                            DeliveryStatus.SENT -> "• Sent"
+                                            DeliveryStatus.DELIVERED -> "• Delivered"
+                                            DeliveryStatus.FAILED -> "• Failed"
+                                            else -> ""
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                                    )
+                                }
                                 if (msg.isStarred) {
                                     Icon(
                                         Icons.Rounded.Star,
                                         contentDescription = "Starred",
                                         modifier = Modifier.size(13.dp),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = if (isIncoming) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimary
                                     )
                                 }
                             }
@@ -228,7 +300,7 @@ fun ConversationScreen(
                     }
                     if (isIncoming) {
                         Row(
-                            modifier = Modifier.padding(top = 3.dp, start = 4.dp),
+                            modifier = Modifier.padding(top = 4.dp, start = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -237,7 +309,9 @@ fun ConversationScreen(
                                 Text(
                                     text = msg.classificationReason,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -248,16 +322,19 @@ fun ConversationScreen(
     }
 
     selectedMessage?.let { msg ->
-        ModalBottomSheet(onDismissRequest = { selectedMessage = null }) {
+        ModalBottomSheet(
+            onDismissRequest = { selectedMessage = null },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Message Details & Actions", style = MaterialTheme.typography.titleLarge)
+                Text("Message Details", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    "From: ${msg.senderHeader} (${msg.address}) • Confidence: ${(msg.confidence * 100).toInt()}%",
+                    "${msg.senderHeader} (${msg.address}) • Confidence ${(msg.confidence * 100).toInt()}%",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -294,7 +371,7 @@ fun ConversationScreen(
                     }
                 }
 
-                Text("Move to category", style = MaterialTheme.typography.titleMedium)
+                Text("Move to category", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,

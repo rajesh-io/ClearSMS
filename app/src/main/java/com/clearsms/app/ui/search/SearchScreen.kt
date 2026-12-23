@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -20,20 +22,24 @@ import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -57,9 +63,12 @@ fun SearchScreen(
     val recent by viewModel.recentSearches.collectAsStateWithLifecycle()
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets.statusBars,
         topBar = {
             TopAppBar(
-                title = { Text("Search", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+                title = { Text("Search", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
             )
         }
     ) { padding ->
@@ -80,7 +89,13 @@ fun SearchScreen(
                         }
                     }
                 },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent
+                ),
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -91,12 +106,13 @@ fun SearchScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(
                     selected = filter.otpOnly,
                     onClick = { viewModel.toggleOtpOnly() },
+                    shape = RoundedCornerShape(99.dp),
                     label = { Text("OTP Only") }
                 )
                 listOf(
@@ -111,6 +127,7 @@ fun SearchScreen(
                         onClick = {
                             viewModel.selectCategory(if (filter.category == cat) null else cat)
                         },
+                        shape = RoundedCornerShape(99.dp),
                         label = { Text(cat.displayName) }
                     )
                 }
@@ -135,7 +152,11 @@ fun SearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     recent.forEach { q ->
-                        SuggestionChip(onClick = { viewModel.commitSearch(q) }, label = { Text(q) })
+                        SuggestionChip(
+                            onClick = { viewModel.commitSearch(q) },
+                            shape = RoundedCornerShape(99.dp),
+                            label = { Text(q) }
+                        )
                     }
                 }
             }
@@ -148,42 +169,52 @@ fun SearchScreen(
                     modifier = Modifier.weight(1f)
                 )
             } else {
+                Text(
+                    "${results.size} result${if (results.size == 1) "" else "s"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     items(results, key = { it.id }) { msg ->
-                        Column(
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
                                 .clickable {
                                     if (filter.query.isNotBlank()) viewModel.commitSearch(filter.query)
                                     onOpenMessage(msg)
                                 }
-                                .padding(horizontal = 16.dp, vertical = 10.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(msg.senderHeader, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(msg.senderHeader, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        FormattingUtils.formatRelative(msg.timestamp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
                                 Text(
-                                    FormattingUtils.formatRelative(msg.timestamp),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = highlightQuery(msg.body, filter.query, MaterialTheme.colorScheme.primaryContainer),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Spacer(Modifier.height(6.dp))
+                                CategoryBadge(msg.category)
                             }
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = highlightQuery(msg.body, filter.query, MaterialTheme.colorScheme.primaryContainer),
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(5.dp))
-                            CategoryBadge(msg.category)
                         }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
                     }
                 }
             }
@@ -194,7 +225,7 @@ fun SearchScreen(
 private fun highlightQuery(
     text: String,
     query: String,
-    highlightColor: androidx.compose.ui.graphics.Color
+    highlightColor: Color
 ) = buildAnnotatedString {
     append(text)
     val q = query.trim()

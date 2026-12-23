@@ -20,6 +20,7 @@ import com.clearsms.app.data.local.db.TransactionRecordEntity
 import com.clearsms.app.data.local.db.TravelBookingDao
 import com.clearsms.app.data.local.db.TravelBookingEntity
 import com.clearsms.app.data.local.prefs.UserPreferencesRepository
+import com.clearsms.app.data.telephony.ContactNameResolver
 import com.clearsms.app.data.telephony.SmsContentReader
 import com.clearsms.app.data.telephony.SmsSender
 import com.clearsms.app.domain.intelligence.ClassificationEngine
@@ -59,6 +60,7 @@ class SmsRepositoryImpl @Inject constructor(
     private val searchHistoryDao: SearchHistoryDao,
     private val classificationEngine: ClassificationEngine,
     private val smsContentReader: SmsContentReader,
+    private val contactNameResolver: ContactNameResolver,
     private val smsSender: SmsSender,
     private val backupManager: BackupManager,
     private val preferencesRepository: UserPreferencesRepository
@@ -121,7 +123,7 @@ class SmsRepositoryImpl @Inject constructor(
 
     override suspend fun syncFromDeviceSms(): Int = withContext(Dispatchers.IO) {
         val latestTs = messageDao.getLatestPlatformTimestamp()
-        val incoming = smsContentReader.readSince(latestTs, limit = 500)
+        val incoming = smsContentReader.readSince(latestTs, limit = 1000)
         if (incoming.isEmpty()) return@withContext 0
 
         val autoCategorize = preferencesRepository.preferences.first().autoCategorize
@@ -130,6 +132,9 @@ class SmsRepositoryImpl @Inject constructor(
 
         for (record in incoming) {
             val senderInfo = SenderIdentifier.identify(record.address)
+            val resolvedName = if (senderInfo.isPhoneNumber) {
+                contactNameResolver.resolveDisplayName(record.address) ?: senderInfo.displayName
+            } else senderInfo.displayName
             val isBlocked = blockedSenderDao.isBlocked(record.address)
             val override = categoryOverrideDao.getOverride(senderInfo.normalizedKey)
             val result = if (autoCategorize) {
@@ -142,7 +147,7 @@ class SmsRepositoryImpl @Inject constructor(
                 platformId = record.platformId,
                 threadId = record.threadId,
                 address = record.address,
-                senderHeader = senderInfo.displayName,
+                senderHeader = resolvedName,
                 body = record.body,
                 timestamp = record.timestamp,
                 isIncoming = record.isIncoming,
@@ -171,6 +176,9 @@ class SmsRepositoryImpl @Inject constructor(
         timestamp: Long
     ): SmsMessage = withContext(Dispatchers.IO) {
         val senderInfo = SenderIdentifier.identify(address)
+        val resolvedName = if (senderInfo.isPhoneNumber) {
+            contactNameResolver.resolveDisplayName(address) ?: senderInfo.displayName
+        } else senderInfo.displayName
         val threadId = computeStableThreadId(senderInfo.normalizedKey)
         val isBlocked = blockedSenderDao.isBlocked(address)
         val override = categoryOverrideDao.getOverride(senderInfo.normalizedKey)
@@ -187,7 +195,7 @@ class SmsRepositoryImpl @Inject constructor(
         val entity = MessageEntity(
             threadId = threadId,
             address = address,
-            senderHeader = senderInfo.displayName,
+            senderHeader = resolvedName,
             body = body,
             timestamp = timestamp,
             isIncoming = true,
@@ -305,6 +313,10 @@ class SmsRepositoryImpl @Inject constructor(
     override suspend fun markMessageAsSpam(messageId: Long, address: String, isSpam: Boolean): Unit =
         withContext(Dispatchers.IO) {
             messageDao.setMessageSpam(messageId, isSpam)
+            if (!isSpam) {
+                blockedSenderDao.unblock(address)
+                conversationDao.setSpamBlockedForAddress(address, isSpam = false, isBlocked = false)
+            }
             messageDao.getMessageById(messageId)?.let { rebuildConversation(it.threadId) }
         }
 
@@ -347,6 +359,23 @@ class SmsRepositoryImpl @Inject constructor(
                 status = status,
                 isAutoDetected = false,
                 dedupKey = key
+            )
+        )
+    }
+
+    override suspend fun updateReminder(reminder: Reminder) = withContext(Dispatchers.IO) {
+        reminderDao.update(
+            ReminderEntity(
+                id = reminder.id,
+                sourceMessageId = reminder.sourceMessageId,
+                title = reminder.title.trim(),
+                description = reminder.description.trim(),
+                dueAt = reminder.dueAt,
+                category = reminder.category,
+                recurrence = reminder.recurrence,
+                status = reminder.status,
+                isAutoDetected = reminder.isAutoDetected,
+                dedupKey = reminder.dedupKey.ifBlank { "manual|${reminder.title.lowercase()}|${reminder.id}" }
             )
         )
     }

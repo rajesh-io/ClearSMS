@@ -34,6 +34,29 @@ class RemindersViewModel @Inject constructor(
         }
     }
 
+    fun updateReminder(
+        existing: Reminder,
+        title: String,
+        description: String,
+        dueAt: Long,
+        recurrence: ReminderRecurrence
+    ) {
+        viewModelScope.launch {
+            val updated = existing.copy(
+                title = title,
+                description = description,
+                dueAt = dueAt,
+                recurrence = recurrence
+            )
+            smsRepository.updateReminder(updated)
+            if (updated.status == ReminderStatus.CONFIRMED) {
+                ReminderNotificationWorker.schedule(
+                    context, updated.id, updated.title, updated.description, updated.dueAt
+                )
+            }
+        }
+    }
+
     fun dismissReminder(id: Long) {
         viewModelScope.launch { smsRepository.updateReminderStatus(id, ReminderStatus.DISMISSED) }
     }

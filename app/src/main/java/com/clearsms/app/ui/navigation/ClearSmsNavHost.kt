@@ -1,8 +1,10 @@
 package com.clearsms.app.ui.navigation
 
-import android.net.Uri
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -10,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -53,9 +56,13 @@ fun ClearSmsNavHost(prefs: UserPreferences) {
     val startDestination = if (prefs.onboardingCompleted) Routes.INBOX else Routes.ONBOARDING
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    tonalElevation = 0.dp
+                ) {
                     TopLevelDestination.entries.forEach { dest ->
                         val selected = currentDestination?.hierarchy?.any { it.route == dest.route } == true
                         NavigationBarItem(
@@ -85,7 +92,9 @@ fun ClearSmsNavHost(prefs: UserPreferences) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.padding(innerPadding)
+            enterTransition = { fadeIn() },
+            exitTransition = { fadeOut() },
+            modifier = if (showBottomBar) Modifier.padding(bottom = innerPadding.calculateBottomPadding()) else Modifier
         ) {
             composable(Routes.ONBOARDING) {
                 val vm: InboxViewModel = hiltViewModel()
@@ -106,6 +115,13 @@ fun ClearSmsNavHost(prefs: UserPreferences) {
                     onOpenConversation = { conv ->
                         navController.navigate(Routes.conversation(conv.threadId, conv.address, conv.displayName))
                     },
+                    onOpenSearch = {
+                        navController.navigate(Routes.SEARCH) {
+                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
                     onOpenOtpVault = { navController.navigate(Routes.OTP_VAULT) },
                     onOpenSpam = { navController.navigate(Routes.SPAM_FOLDER) },
                     onOpenStarred = { navController.navigate(Routes.STARRED) },
@@ -123,8 +139,8 @@ fun ClearSmsNavHost(prefs: UserPreferences) {
             ) { entry ->
                 val vm: ConversationViewModel = hiltViewModel()
                 val threadId = entry.arguments?.getLong("threadId") ?: 0L
-                val address = Uri.decode(entry.arguments?.getString("address").orEmpty())
-                val displayName = Uri.decode(entry.arguments?.getString("displayName").orEmpty())
+                val address = Routes.decodeParam(entry.arguments?.getString("address"))
+                val displayName = Routes.decodeParam(entry.arguments?.getString("displayName"))
                 ConversationScreen(
                     threadId = threadId,
                     address = address,

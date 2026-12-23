@@ -11,6 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.FlightTakeoff
+import androidx.compose.material.icons.rounded.LocalOffer
+import androidx.compose.material.icons.rounded.Password
+import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.clearsms.app.domain.model.SmsCategory
 import com.clearsms.app.ui.theme.CategoryImportant
@@ -43,27 +50,47 @@ fun categoryAccentColor(category: SmsCategory): Color = when (category) {
     SmsCategory.OTHER -> CategoryOther
 }
 
+fun categoryIcon(category: SmsCategory): ImageVector? = when (category) {
+    SmsCategory.TRANSACTIONS -> Icons.Rounded.AccountBalance
+    SmsCategory.PROMOTIONS -> Icons.Rounded.LocalOffer
+    SmsCategory.OTP -> Icons.Rounded.Password
+    SmsCategory.IMPORTANT -> Icons.Rounded.PriorityHigh
+    SmsCategory.TRAVEL -> Icons.Rounded.FlightTakeoff
+    else -> null
+}
+
 @Composable
 fun SenderAvatar(
     label: String,
     category: SmsCategory,
+    size: Dp = 46.dp,
     modifier: Modifier = Modifier
 ) {
     val accent = categoryAccentColor(category)
+    val icon = categoryIcon(category)
     val initial = label.trim().firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()?.toString() ?: "?"
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(size)
             .clip(CircleShape)
             .background(accent.copy(alpha = 0.14f)),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = initial,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = accent
-        )
+        if (icon != null && category != SmsCategory.PERSONAL) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(size * 0.46f)
+            )
+        } else {
+            Text(
+                text = initial,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = accent
+            )
+        }
     }
 }
 
@@ -76,13 +103,14 @@ fun CategoryBadge(
     Surface(
         modifier = modifier,
         color = accent.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(6.dp)
+        shape = RoundedCornerShape(8.dp)
     ) {
         Text(
             text = category.displayName,
             style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
             color = accent,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
         )
     }
 }
@@ -104,25 +132,26 @@ fun EmptyStateView(
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .size(72.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(30.dp)
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(34.dp)
             )
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
@@ -130,7 +159,7 @@ fun EmptyStateView(
             textAlign = TextAlign.Center
         )
         if (action != null) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(22.dp))
             action()
         }
     }

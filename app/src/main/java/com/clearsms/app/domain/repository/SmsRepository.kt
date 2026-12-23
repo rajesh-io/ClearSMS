@@ -49,6 +49,7 @@ interface SmsRepository {
 
     fun observeReminders(): Flow<List<Reminder>>
     suspend fun saveReminder(title: String, description: String, dueAt: Long, category: String, recurrence: ReminderRecurrence, status: ReminderStatus = ReminderStatus.CONFIRMED): Long
+    suspend fun updateReminder(reminder: Reminder)
     suspend fun updateReminderStatus(id: Long, status: ReminderStatus)
     suspend fun deleteReminder(id: Long)
 
